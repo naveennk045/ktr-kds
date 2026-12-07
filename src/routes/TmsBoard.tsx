@@ -4,6 +4,7 @@ import { fetchTmsSnapshot, tmsEventSourceUrl } from "../lib/api";
 import { getLineCounters, lineVisualPhase } from "../lib/lineCounters";
 import { getXStoreIdHeaderValue, readStoredStore } from "../lib/storeContext";
 import type { ItemStatusPayload, TmsSnapshotPayload, TmsToken, WsEnvelope } from "../lib/types";
+import { byToken, tokenOf } from "../lib/useKdsBoard";
 
 const POLL_MS = 10_000;
 
@@ -150,7 +151,7 @@ export default function TmsBoard() {
       {snap?.tokens.length === 0 && <p style={{ color: "var(--muted)" }}>No active tokens.</p>}
 
       <div style={grid}>
-        {snap?.tokens.map((t) => (
+        {[...(snap?.tokens ?? [])].sort((a, b) => byToken(tokenOf(a.kot_code), tokenOf(b.kot_code))).map((t) => (
           <TokenCard key={`${t.order_id}-${t.kot_code}`} token={t} />
         ))}
       </div>

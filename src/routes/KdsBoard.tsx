@@ -3,7 +3,7 @@ import { Navigate } from "react-router-dom";
 import KdsShell, { ModChip } from "../components/KdsShell";
 import { getLineCounters } from "../lib/lineCounters";
 import { STATIONS, inStation, useMenuIndex, type StationId } from "../lib/menuMeta";
-import { clock, tokenOf, useKdsBoard, type LineMove } from "../lib/useKdsBoard";
+import { byToken, clock, tokenOf, useKdsBoard, type LineMove } from "../lib/useKdsBoard";
 import type { KdsLine, KdsOrder } from "../lib/types";
 
 const STATION_KEY = "ktr-kds-station";
@@ -112,18 +112,19 @@ export default function KdsBoard() {
         g.set(l.item_name, x);
       }
     }
+    for (const x of g.values()) x.tokens.sort(byToken);
     return [...g.entries()].sort((a, b) => b[1].qty - a[1].qty);
   }, [orders, menu, station]);
   const totalToMake = summary.reduce((n, [, x]) => n + x.qty, 0);
 
   const tickets = useMemo(() => {
     const list = orders.filter((o) => station === "all" || o.lines.some((l) => inStation(menu, station, l.item_name)));
-    return list.sort((a, b) => {
-      const ra = ticketState(a) === "ready";
-      const rb = ticketState(b) === "ready";
-      if (ra !== rb) return ra ? 1 : -1;
-      return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
-    });
+    // Fixed order by token number, so a ticket never jumps when its status changes.
+    return list.sort(
+      (a, b) =>
+        byToken(tokenOf(a.kot_code), tokenOf(b.kot_code)) ||
+        new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+    );
   }, [orders, menu, station]);
 
   if (!stored) return <Navigate to="/" replace />;
@@ -272,18 +273,15 @@ export default function KdsBoard() {
                         </div>
                         <div className="kx-t-stage">
                           <span className="st">{stage}</span>
-                          {cap > 1 && l.order_status !== "NOT_ACCEPTED" && (
+                          {cap > 1 && (
                             <span className="kx-part" aria-label={`How many ${l.item_name}`}>
                               <button type="button" disabled={lineBusy || qty <= 1} onClick={() => setPartQty((m) => ({ ...m, [l.id]: qty - 1 }))}>−</button>
                               <output>{qty}</output>
                               <button type="button" disabled={lineBusy || qty >= cap} onClick={() => setPartQty((m) => ({ ...m, [l.id]: qty + 1 }))}>+</button>
                             </span>
                           )}
-                          {l.order_status === "NOT_ACCEPTED" ? (
-                            <button type="button" className="kx-bump" disabled={lineBusy} onClick={() => void move([{ lineId: l.id, status: "PREPARING" }])}>
-                              Start
-                            </button>
-                          ) : toMake > 0 ? (
+                          {/* One tap marks the dish ready, even if it was never started. */}
+                          {toMake > 0 ? (
                             <button type="button" className="kx-bump go" disabled={lineBusy} onClick={() => void move([{ lineId: l.id, status: "READY", quantity: qty }])}>
                               Ready
                             </button>
