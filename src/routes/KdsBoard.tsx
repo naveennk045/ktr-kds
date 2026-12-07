@@ -273,18 +273,15 @@ export default function KdsBoard() {
                         </div>
                         <div className="kx-t-stage">
                           <span className="st">{stage}</span>
-                          {cap > 1 && l.order_status !== "NOT_ACCEPTED" && (
+                          {cap > 1 && (
                             <span className="kx-part" aria-label={`How many ${l.item_name}`}>
                               <button type="button" disabled={lineBusy || qty <= 1} onClick={() => setPartQty((m) => ({ ...m, [l.id]: qty - 1 }))}>−</button>
                               <output>{qty}</output>
                               <button type="button" disabled={lineBusy || qty >= cap} onClick={() => setPartQty((m) => ({ ...m, [l.id]: qty + 1 }))}>+</button>
                             </span>
                           )}
-                          {l.order_status === "NOT_ACCEPTED" ? (
-                            <button type="button" className="kx-bump" disabled={lineBusy} onClick={() => void move([{ lineId: l.id, status: "PREPARING" }])}>
-                              Start
-                            </button>
-                          ) : toMake > 0 ? (
+                          {/* One tap marks the dish ready, even if it was never started. */}
+                          {toMake > 0 ? (
                             <button type="button" className="kx-bump go" disabled={lineBusy} onClick={() => void move([{ lineId: l.id, status: "READY", quantity: qty }])}>
                               Ready
                             </button>
