@@ -142,3 +142,8 @@ export function clock(ms: number): string {
 export function tokenOf(kotCode: string): string {
   return String(kotCode || "").replace(/^KTR-/i, "") || "—";
 }
+
+/** Ascending token order, compared as numbers ("9" before "042" before "100"). */
+export function byToken(a: string, b: string): number {
+  return a.localeCompare(b, undefined, { numeric: true });
+}
